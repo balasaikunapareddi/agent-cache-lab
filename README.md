@@ -2,7 +2,7 @@
 
 **The pain:** agent bills explode because every request recomputes everything — the same questions are re-answered, the same chunks re-embedded, the same tools re-called. Caching is the cheapest lever there is. But a bad cache hit is worse than no cache: it serves a **wrong, stale, or another user's** answer at full confidence.
 
-This lab implements the six cache layers from Shivani Virdi's post (2026-11-26, *"If I had to pull one lever to make an AI system efficient and cheap, I'd go for caching"*) around a small support-answer agent — each layer with its failure mode as a runnable test: **the break AND the guard.** The earlier a cache sits, the more work a hit skips and the more damage a bad hit does — so every key carries tenant, prompt version, model and data/index version where the post says so, and invalidation is treated as a first-class design question.
+This lab implements the six places to cache in an AI system around a small support-answer agent — each layer with its failure mode as a runnable test: **the break AND the guard.** The earlier a cache sits, the more work a hit skips and the more damage a bad hit does — so every key carries tenant, prompt version, model and data/index version, and invalidation is treated as a first-class design question.
 
 **Why no agent framework?** Plain Python + LiteLLM on purpose: the subject is cache mechanics *around* an agent loop, and a framework would hide exactly the layers being studied. The agent is still a real agent — separate system prompt (`src/agent_cache_lab/prompts.py`, never inline), a visible `CachedSupportAgent` class, and typed tool definitions (`tools.py`).
 
@@ -64,5 +64,3 @@ Semantic threshold, TTL, block size/budget, and `cache_salt` are constructor arg
 - **The offline embedder is deterministic and illustrative** — token-overlap hashing. It can show key/filter/threshold mechanics and the intent guard, but semantic behaviour (what is *actually* similar) is only meaningful with real embeddings on the live path.
 - **TTL staleness is a real risk the lab exposes rather than solves:** inside the TTL, the tool cache will serve the old value. The demo and tests show that stale read on purpose.
 - Single-process, in-memory scope (no Redis/SQLite persistence, no distributed invalidation). That is deliberate: the failure modes are visible in one file, in one run.
-
-Inspired by Shivani Virdi's LinkedIn post on the six places to cache an AI system (2026-11-26).
