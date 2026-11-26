@@ -56,6 +56,8 @@ Semantic threshold, TTL, block size/budget, and `cache_salt` are constructor arg
 
 **Live test scenario:** ask a question (miss, model called) → ask it verbatim (exact hit, no model call) → ask a reworded version (semantic hit) → ask the near-miss variant (must NOT be served the cached answer). It asserts on cache stats and model-call count, never on exact wording.
 
+**Live-verified 2026-11-26** (Gemini `gemini-3.5-flash-lite` chat + `gemini-embedding-001` embeddings): all live checks passed — verbatim repeat served from the exact cache, reworded question from the semantic cache, and the "cancel my order" / "cancel my subscription" pair scored **above** the similarity threshold with real embeddings yet was still refused by the intent guard, exactly the failure the source post warns about. 3 model calls across 6 questions.
+
 ## Honest limits
 
 - **Layers 5–6 are simulators/analyzers, not a serving engine.** They model prefix reuse, first-difference invalidation, block eviction and salt isolation; they do not talk to a provider cache or a vLLM server.
