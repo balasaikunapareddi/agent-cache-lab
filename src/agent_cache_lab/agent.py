@@ -75,5 +75,6 @@ class LiteLLMModel:
         if tool_result: ctx+=f"\nTool result: {tool_result}"
         r=litellm.completion(model=self.model, messages=[
             {"role":"system","content":SYSTEM_PROMPT},
-            {"role":"user","content":f"Context:\n{ctx}\n\nQuestion: {question}"}], temperature=0)
+            {"role":"user","content":f"Context:\n{ctx}\n\nQuestion: {question}"}], temperature=0,
+            drop_params=True)
         return r.choices[0].message.content
