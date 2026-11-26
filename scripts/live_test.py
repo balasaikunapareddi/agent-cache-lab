@@ -34,7 +34,17 @@ check("verbatim repeat: exact hit, no new model call", r2["source"] == "exact" a
 r3 = agent.answer("tenant-a", "How do I reset my password please?")
 check("reworded ask: semantic hit, no new model call", r3["source"] == "semantic" and agent.model_call_count == 1)
 # Seed the near-miss pair explicitly, then ask the variant.
-agent.answer("tenant-a", "cancel my order")
+r_seed = agent.answer("tenant-a", "cancel my order")
+check("near-miss seed: order question answered by model (pair is cached)",
+      r_seed["source"] == "model")
+# Prove the guard — not the threshold — is what will refuse the variant: probe
+# the semantic cache directly. It must report the pair ABOVE threshold yet
+# still return no value; if the score were below threshold, the refusal below
+# would prove nothing about the guard and this check fails loudly.
+probe_val, probe_score = agent.semantic.get("tenant-a", agent.prompt_version,
+                                            agent.model_name, "cancel my subscription")
+check("near-miss pair is above threshold yet refused (guard engaged, not threshold luck)",
+      probe_val is None and probe_score >= agent.semantic.threshold)
 before = agent.model_call_count
 r4 = agent.answer("tenant-a", "cancel my subscription")
 check("near-miss: NOT served cached order answer (guard holds, model called)",

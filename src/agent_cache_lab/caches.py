@@ -28,11 +28,14 @@ class NaiveExactCache:
 
 # ---------- Layer 2: Semantic ----------
 INTENT_WORDS={"order","subscription","password","refund","address","invoice","delivery","account","plan"}
+# Action verbs flip meaning as surely as intent nouns do: "track my delivery"
+# vs "cancel my delivery" share every intent noun but need different answers.
+ACTION_WORDS={"cancel","delete","remove","update","change","reset","track","add","create","close","replace","enable","disable"}
 def intent_signature(text):
     toks=set(text.lower().replace("?"," ").split())
     # normalise tokens to alphanumerics
     import re; toks={re.sub(r'[^a-z0-9]','',t) for t in toks}
-    return frozenset(toks & INTENT_WORDS)
+    return frozenset(toks & (INTENT_WORDS | ACTION_WORDS))
 
 class SemanticCache:
     def __init__(self, embedder, ledger=None, threshold=0.85, use_intent_guard=True):
@@ -96,7 +99,8 @@ class RetrievalCache:
         qemb=self.emb_cache.embedder.embed(query)
         scored=[]
         for did, text, tenants in self.kb.chunks():
-            if access_filter and not set(access_filter) & set(tenants): continue
+            # Fail closed: an empty access filter matches NOTHING, not everything.
+            if not set(access_filter) & set(tenants): continue
             cemb=self.emb_cache.embed_chunk(text)
             scored.append((cosine(qemb,cemb), did, text))
         scored.sort(reverse=True)
@@ -111,7 +115,9 @@ class ToolResultCache:
         self.store={}; self.ledger=ledger or SavingsLedger()
         self.ttl=ttl_seconds; self.tool_version=tool_version; self.clock=clock
     def key(self, tool, args, caller_context):
-        norm=json.dumps(args, sort_keys=True).lower()
+        # Normalise key ORDER only — never lowercase values: arg values can be
+        # case-sensitive, and folding case would collide distinct calls.
+        norm=json.dumps(args, sort_keys=True)
         return _h("|".join([tool, norm, self.tool_version, str(sorted(caller_context.items()))]))
     def get_or_call(self, tool, args, caller_context, fn):
         k=self.key(tool,args,caller_context); now=self.clock()

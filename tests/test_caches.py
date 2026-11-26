@@ -10,8 +10,10 @@ def test_exact_hit_and_version_bump_misses():
     assert c.get("tenant-a","q?")=="ans-v1"
     c.prompt_version="v2"; assert c.get("tenant-a","q?") is None
     c.prompt_version="v1"; c.data_version="v2"; assert c.get("tenant-a","q?") is None
-    # tenant isolation
-    assert c.get("tenant-b","q?") is None if c.data_version=="v1" else True
+    # tenant isolation (versions restored so ONLY the tenant differs)
+    c.data_version="v1"
+    assert c.get("tenant-b","q?") is None
+    assert c.get("tenant-a","q?")=="ans-v1"
 
 def test_naive_key_serves_stale():
     n=NaiveExactCache(); n.put("tenant-a","q?","old-answer")
